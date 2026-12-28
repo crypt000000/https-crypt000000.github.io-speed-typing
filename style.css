@@ -265,3 +265,24 @@ body {
         display: none;
     }
 }
+
+/* Green for a correct key, red for a wrong one */
+.key.pressed.right {
+    background: #3d7a37;
+    border-color: #3d7a37;
+}
+
+.key.pressed.wrong {
+    background: #cb3439;
+    border-color: #cb3439;
+}
+
+/* Give the stats the full width so none hide behind the button */
+.wrapper .content-box .content {
+    flex-direction: column;
+    gap: 12px;
+}
+
+.wrapper .content-box .content .result-details {
+    width: 100%;
+}

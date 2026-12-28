@@ -29,13 +29,15 @@ keyRows.forEach(row => {
     keyboard.appendChild(rowDiv);
 });
 
-function lightKey(name) {
+function lightKey(name, result) {
     const key = keys[name];
     if (!key) return;
 
+    key.classList.remove("right", "wrong");
     key.classList.add("pressed");
+    if (result) key.classList.add(result);
     clearTimeout(key.offTimer);
-    key.offTimer = setTimeout(() => key.classList.remove("pressed"), 200);
+    key.offTimer = setTimeout(() => key.classList.remove("pressed", "right", "wrong"), 300);
 }
 
 // The input event works with phone keyboards and laptop keyboards
@@ -48,6 +50,10 @@ document.querySelector(".input-field").addEventListener("input", (event) => {
     const char = (event.data || "").slice(-1);
     if (!char) return;
 
-    lightKey(shifted[char] || char.toLowerCase());
-    if (shifted[char] || char !== char.toLowerCase()) lightKey("Shift");
+    // script.js has already marked the character in the passage, so match its color
+    const typed = document.querySelectorAll(".typing-text p span")[event.target.selectionStart - 1];
+    const result = typed && typed.classList.contains("incorrect") ? "wrong" : "right";
+
+    lightKey(shifted[char] || char.toLowerCase(), result);
+    if (shifted[char] || char !== char.toLowerCase()) lightKey("Shift", result);
 });
