@@ -41,9 +41,20 @@ function lightKey(name, result) {
     key.offTimer = setTimeout(() => key.classList.remove("pressed", "right", "wrong"), 300);
 }
 
+let lastLength = 0;
+
+// Try Again and the time buttons empty the typing box
+document.querySelector(".content-box").addEventListener("click", () => {
+    lastLength = document.querySelector(".input-field").value.length;
+});
+
 // The input event works with phone keyboards and laptop keyboards
 document.querySelector(".input-field").addEventListener("input", (event) => {
-    if (event.inputType && event.inputType.startsWith("delete")) {
+    // Some phone keyboards don't report a delete, so also check if the text got shorter
+    const isShorter = event.target.value.length < lastLength;
+    lastLength = event.target.value.length;
+
+    if (isShorter || (event.inputType && event.inputType.startsWith("delete"))) {
         lightKey("Backspace");
         return;
     }

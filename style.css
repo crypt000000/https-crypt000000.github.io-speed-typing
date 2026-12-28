@@ -261,13 +261,6 @@ body {
     border-color: #0f6f7f;
 }
 
-/* Phones and tablets have their own keyboard, so hide ours there */
-@media not all and (hover: hover) and (pointer: fine) {
-    .keyboard {
-        display: none;
-    }
-}
-
 /* Green for a correct key, red for a wrong one */
 .key.pressed.right {
     background: #3d7a37;
