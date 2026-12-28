@@ -11,7 +11,8 @@ let timer,
     timeLeft = maxTime,
     charIndex = 0,
     mistakes = 0,
-    isTyping = false;
+    isTyping = false,
+    isFinished = false;
 
 function loadParagraph() {
     const randIndex = Math.floor(Math.random() * paragraphs.length);
@@ -19,17 +20,15 @@ function loadParagraph() {
 
     paragraphs[randIndex].split("").forEach(char => {
         const span = document.createElement("span");
-        span.innerText = char;
+        span.textContent = char;
         typingText.appendChild(span);
     });
 
     typingText.querySelectorAll("span")[0].classList.add("active");
-    document.addEventListener("keydown", () => inpField.focus());
-    typingText.addEventListener("click", () => inpField.focus());
 }
 
 function initTyping() {
-    if (timeLeft <= 0) return;
+    if (isFinished) return;
 
     const characters = typingText.querySelectorAll("span");
     const typedText = inpField.value;
@@ -45,7 +44,7 @@ function initTyping() {
         span.classList.remove("correct", "incorrect", "active");
 
         if (index < typedText.length) {
-            if (typedText[index] === span.innerText) {
+            if (typedText[index] === span.textContent) {
                 span.classList.add("correct");
             } else {
                 span.classList.add("incorrect");
@@ -59,29 +58,36 @@ function initTyping() {
         characters[charIndex].classList.add("active");
     }
 
-    const elapsedTime = maxTime - timeLeft;
-    let wpm = elapsedTime > 0
-        ? Math.round(((charIndex - mistakes) / 5) / elapsedTime * 60)
-        : 0;
-
-    wpm = wpm < 0 || !wpm ? 0 : wpm;
-    mistakeTag.innerText = mistakes;
-    wpmTag.innerText = wpm;
-    cpmTag.innerText = Math.max(charIndex - mistakes, 0);
+    updateStats();
 
     if (charIndex === characters.length) {
-        clearInterval(timer);
-        inpField.blur();
+        endGame();
     }
 }
 
+function updateStats() {
+    const elapsedTime = maxTime - timeLeft;
+    const correct = Math.max(charIndex - mistakes, 0);
+    const wpm = elapsedTime > 0 ? Math.round((correct / 5) / elapsedTime * 60) : 0;
+
+    mistakeTag.innerText = mistakes;
+    wpmTag.innerText = wpm;
+    cpmTag.innerText = correct;
+}
+
+function endGame() {
+    clearInterval(timer);
+    isFinished = true;
+    inpField.blur();
+}
+
 function initTimer() {
-    if (timeLeft > 0) {
-        timeLeft--;
-        timeTag.innerText = timeLeft;
-    } else {
-        clearInterval(timer);
-        inpField.blur();
+    timeLeft--;
+    timeTag.innerText = timeLeft;
+    updateStats();
+
+    if (timeLeft <= 0) {
+        endGame();
     }
 }
 
@@ -89,7 +95,7 @@ function resetGame() {
     clearInterval(timer);
     timeLeft = maxTime;
     charIndex = mistakes = 0;
-    isTyping = false;
+    isTyping = isFinished = false;
     inpField.value = "";
     timeTag.innerText = timeLeft;
     mistakeTag.innerText = 0;
@@ -99,6 +105,9 @@ function resetGame() {
 }
 
 loadParagraph();
+document.addEventListener("keydown", () => inpField.focus());
+typingText.addEventListener("click", () => inpField.focus());
+inpField.addEventListener("paste", (event) => event.preventDefault());
 inpField.addEventListener("input", initTyping);
 tryAgainBtn.addEventListener("click", resetGame);
 
