@@ -159,7 +159,8 @@ body {
     .result-details li {
         flex-direction: column;
         height: auto;
-        min-width: 25%;
+        flex: 1;
+        min-width: 0;
     }
 
     .result-details li:not(:first-child) {
