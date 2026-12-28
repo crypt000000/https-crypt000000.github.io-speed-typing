@@ -258,3 +258,10 @@ body {
     background: #0f6f7f;
     border-color: #0f6f7f;
 }
+
+/* Phones and tablets have their own keyboard, so hide ours there */
+@media not all and (hover: hover) and (pointer: fine) {
+    .keyboard {
+        display: none;
+    }
+}
