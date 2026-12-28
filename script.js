@@ -16,6 +16,10 @@ let timer,
     timeLeft = maxTime,
     charIndex = 0,
     mistakes = 0,
+    keystrokes = 0,
+    wrongKeystrokes = 0,
+    previousText = "",
+    endTime = 0,
     isTyping = false,
     isFinished = false;
 
@@ -48,6 +52,12 @@ function loadParagraph() {
 function initTyping() {
     if (isFinished) return;
 
+    // The time may have run out before the timer got a chance to fire
+    if (isTyping && Date.now() >= endTime) {
+        initTimer();
+        return;
+    }
+
     // Add another passage before the typist reaches the end
     while (inpField.value.length > typingText.children.length - 20) {
         addText(" " + randomParagraph());
@@ -57,9 +67,20 @@ function initTyping() {
     const typedText = inpField.value;
 
     if (!isTyping) {
-        timer = setInterval(initTimer, 1000);
+        // Check often and read the clock, so a slowed-down tab can't stretch the round
+        endTime = Date.now() + maxTime * 1000;
+        timer = setInterval(initTimer, 200);
         isTyping = true;
     }
+
+    // Count every newly typed character, so fixed mistakes still affect accuracy
+    let start = 0;
+    while (start < previousText.length && previousText[start] === typedText[start]) start++;
+    for (let i = start; i < typedText.length && i < characters.length; i++) {
+        keystrokes++;
+        if (typedText[i] !== characters[i].textContent) wrongKeystrokes++;
+    }
+    previousText = typedText;
 
     mistakes = 0;
 
@@ -93,7 +114,7 @@ function updateStats() {
     mistakeTag.innerText = mistakes;
     accuracyTag.innerText = getAccuracy() + "%";
     wpmTag.innerText = wpm;
-    cpmTag.innerText = correct;
+    cpmTag.innerText = elapsedTime > 0 ? Math.round(correct / elapsedTime * 60) : 0;
 }
 
 function endGame() {
@@ -104,7 +125,7 @@ function endGame() {
 }
 
 function getAccuracy() {
-    return charIndex ? Math.floor((charIndex - mistakes) / charIndex * 100) : 100;
+    return keystrokes ? Math.floor((keystrokes - wrongKeystrokes) / keystrokes * 100) : 100;
 }
 
 // Best WPM is saved separately for each time choice
@@ -135,7 +156,7 @@ function showSummary() {
 }
 
 function initTimer() {
-    timeLeft--;
+    timeLeft = Math.max(Math.ceil((endTime - Date.now()) / 1000), 0);
     timeTag.innerText = timeLeft;
     updateStats();
 
@@ -147,7 +168,8 @@ function initTimer() {
 function resetGame() {
     clearInterval(timer);
     timeLeft = maxTime;
-    charIndex = mistakes = 0;
+    charIndex = mistakes = keystrokes = wrongKeystrokes = 0;
+    previousText = "";
     isTyping = isFinished = false;
     inpField.value = "";
     timeTag.innerText = timeLeft;
@@ -161,7 +183,12 @@ function resetGame() {
 }
 
 resetGame();
-document.addEventListener("keydown", () => inpField.focus());
+document.addEventListener("keydown", (event) => {
+    // Leave Tab, Enter and Space alone so the buttons work from the keyboard
+    if (event.key === "Tab") return;
+    if ((event.key === "Enter" || event.key === " ") && event.target.closest("button")) return;
+    inpField.focus();
+});
 typingText.addEventListener("click", () => inpField.focus());
 inpField.addEventListener("paste", (event) => event.preventDefault());
 inpField.addEventListener("input", initTyping);
