@@ -40,7 +40,7 @@ function lightKey(name) {
 
 // The input event works with phone keyboards and laptop keyboards
 document.querySelector(".input-field").addEventListener("input", (event) => {
-    if (event.inputType.startsWith("delete")) {
+    if (event.inputType && event.inputType.startsWith("delete")) {
         lightKey("Backspace");
         return;
     }
