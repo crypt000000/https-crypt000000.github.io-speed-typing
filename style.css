@@ -225,3 +225,36 @@ body {
         grid-template-columns: repeat(3, 1fr);
     }
 }
+
+.keyboard {
+    margin-top: 14px;
+    user-select: none;
+}
+
+.keyboard-row {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    margin-bottom: 4px;
+}
+
+.key {
+    flex: 1;
+    max-width: 48px;
+    min-width: 0;
+    padding: 6px 0;
+    text-align: center;
+    font-size: 14px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+.key.space {
+    max-width: 260px;
+}
+
+.key.pressed {
+    color: #fff;
+    background: #0f6f7f;
+    border-color: #0f6f7f;
+}
