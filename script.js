@@ -5,6 +5,7 @@ const typingText = document.querySelector(".typing-text p"),
     summary = document.querySelector(".summary"),
     bestTag = document.querySelector(".best b"),
     timeButtons = document.querySelectorAll("[data-time]"),
+    modeButtons = document.querySelectorAll("[data-mode]"),
     timeTag = document.querySelector(".time span b"),
     mistakeTag = document.querySelector(".mistake span"),
     wpmTag = document.querySelector(".wpm span"),
@@ -13,6 +14,8 @@ const typingText = document.querySelector(".typing-text p"),
 let timer,
     maxTime = 60,
     lastIndex = -1,
+    hardMode = false,
+    typedSoFar = "",
     timeLeft = maxTime,
     charIndex = 0,
     mistakes = 0,
@@ -47,6 +50,13 @@ function loadParagraph() {
 
 function initTyping() {
     if (isFinished) return;
+
+    // Hard mode: undo any change that removes or replaces typed letters
+    if (hardMode && !inpField.value.startsWith(typedSoFar)) {
+        inpField.value = typedSoFar;
+        return;
+    }
+    typedSoFar = inpField.value;
 
     // Add another passage before the typist reaches the end
     while (inpField.value.length > typingText.children.length - 20) {
@@ -107,10 +117,14 @@ function getAccuracy() {
     return charIndex ? Math.floor((charIndex - mistakes) / charIndex * 100) : 100;
 }
 
-// Best WPM is saved separately for each time choice
+// Best WPM is saved separately for each time and mode
+function bestKey() {
+    return "bestWpm" + maxTime + (hardMode ? "hard" : "");
+}
+
 function getBest() {
     try {
-        return Number(localStorage.getItem("bestWpm" + maxTime)) || 0;
+        return Number(localStorage.getItem(bestKey())) || 0;
     } catch {
         return 0;
     }
@@ -122,7 +136,7 @@ function showSummary() {
 
     if (isNewBest) {
         try {
-            localStorage.setItem("bestWpm" + maxTime, wpm);
+            localStorage.setItem(bestKey(), wpm);
         } catch {
             // Storage is blocked, so the score just isn't saved
         }
@@ -149,7 +163,7 @@ function resetGame() {
     timeLeft = maxTime;
     charIndex = mistakes = 0;
     isTyping = isFinished = false;
-    inpField.value = "";
+    inpField.value = typedSoFar = "";
     timeTag.innerText = timeLeft;
     mistakeTag.innerText = 0;
     accuracyTag.innerText = "100%";
@@ -159,6 +173,14 @@ function resetGame() {
     cpmTag.innerText = 0;
     loadParagraph();
 }
+
+modeButtons.forEach(button => {
+    button.addEventListener("click", () => {
+        hardMode = button.dataset.mode === "hard";
+        modeButtons.forEach(other => other.classList.toggle("selected", other === button));
+        resetGame();
+    });
+});
 
 resetGame();
 document.addEventListener("keydown", () => inpField.focus());
