@@ -1,6 +1,10 @@
 const typingText = document.querySelector(".typing-text p"),
     inpField = document.querySelector(".input-field"),
-    tryAgainBtn = document.querySelector("button"),
+    tryAgainBtn = document.querySelector("#try-again"),
+    accuracyTag = document.querySelector(".accuracy span"),
+    summary = document.querySelector(".summary"),
+    bestTag = document.querySelector(".best b"),
+    timeButtons = document.querySelectorAll("[data-time]"),
     timeTag = document.querySelector(".time span b"),
     mistakeTag = document.querySelector(".mistake span"),
     wpmTag = document.querySelector(".wpm span"),
@@ -8,27 +12,46 @@ const typingText = document.querySelector(".typing-text p"),
 
 let timer,
     maxTime = 60,
+    lastIndex = -1,
     timeLeft = maxTime,
     charIndex = 0,
     mistakes = 0,
     isTyping = false,
     isFinished = false;
 
-function loadParagraph() {
-    const randIndex = Math.floor(Math.random() * paragraphs.length);
-    typingText.innerHTML = "";
-
-    paragraphs[randIndex].split("").forEach(char => {
+function addText(text) {
+    text.split("").forEach(char => {
         const span = document.createElement("span");
         span.textContent = char;
         typingText.appendChild(span);
     });
+}
+
+// Picks a passage that is different from the one before it
+function randomParagraph() {
+    let index;
+    do {
+        index = Math.floor(Math.random() * paragraphs.length);
+    } while (index === lastIndex);
+    lastIndex = index;
+    return paragraphs[index];
+}
+
+function loadParagraph() {
+    typingText.innerHTML = "";
+    addText(randomParagraph());
+    typingText.parentElement.scrollTop = 0;
 
     typingText.querySelectorAll("span")[0].classList.add("active");
 }
 
 function initTyping() {
     if (isFinished) return;
+
+    // Add another passage before the typist reaches the end
+    while (inpField.value.length > typingText.children.length - 20) {
+        addText(" " + randomParagraph());
+    }
 
     const characters = typingText.querySelectorAll("span");
     const typedText = inpField.value;
@@ -56,13 +79,10 @@ function initTyping() {
     charIndex = Math.min(typedText.length, characters.length);
     if (characters[charIndex]) {
         characters[charIndex].classList.add("active");
+        typingText.parentElement.scrollTop = Math.max(characters[charIndex].offsetTop - 60, 0);
     }
 
     updateStats();
-
-    if (charIndex === characters.length) {
-        endGame();
-    }
 }
 
 function updateStats() {
@@ -71,6 +91,7 @@ function updateStats() {
     const wpm = elapsedTime > 0 ? Math.round((correct / 5) / elapsedTime * 60) : 0;
 
     mistakeTag.innerText = mistakes;
+    accuracyTag.innerText = getAccuracy() + "%";
     wpmTag.innerText = wpm;
     cpmTag.innerText = correct;
 }
@@ -79,6 +100,38 @@ function endGame() {
     clearInterval(timer);
     isFinished = true;
     inpField.blur();
+    showSummary();
+}
+
+function getAccuracy() {
+    return charIndex ? Math.floor((charIndex - mistakes) / charIndex * 100) : 100;
+}
+
+// Best WPM is saved separately for each time choice
+function getBest() {
+    try {
+        return Number(localStorage.getItem("bestWpm" + maxTime)) || 0;
+    } catch {
+        return 0;
+    }
+}
+
+function showSummary() {
+    const wpm = Number(wpmTag.innerText);
+    const isNewBest = wpm > getBest();
+
+    if (isNewBest) {
+        try {
+            localStorage.setItem("bestWpm" + maxTime, wpm);
+        } catch {
+            // Storage is blocked, so the score just isn't saved
+        }
+        bestTag.innerText = wpm;
+    }
+
+    summary.textContent = `Time's up! ${wpm} WPM, ${getAccuracy()}% accuracy.` +
+        (isNewBest ? " New best!" : "");
+    summary.hidden = false;
 }
 
 function initTimer() {
@@ -99,15 +152,26 @@ function resetGame() {
     inpField.value = "";
     timeTag.innerText = timeLeft;
     mistakeTag.innerText = 0;
+    accuracyTag.innerText = "100%";
+    summary.hidden = true;
+    bestTag.innerText = getBest();
     wpmTag.innerText = 0;
     cpmTag.innerText = 0;
     loadParagraph();
 }
 
-loadParagraph();
+resetGame();
 document.addEventListener("keydown", () => inpField.focus());
 typingText.addEventListener("click", () => inpField.focus());
 inpField.addEventListener("paste", (event) => event.preventDefault());
 inpField.addEventListener("input", initTyping);
 tryAgainBtn.addEventListener("click", resetGame);
+
+timeButtons.forEach(button => {
+    button.addEventListener("click", () => {
+        maxTime = Number(button.dataset.time);
+        timeButtons.forEach(other => other.classList.toggle("selected", other === button));
+        resetGame();
+    });
+});
 
